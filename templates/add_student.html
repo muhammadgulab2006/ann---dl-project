@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Add Student – StuAi{% endblock %}
+{% block page_title %}Add New Student or Bulk Upload{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Add Individual Student</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" action="/students/add" id="addForm">
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Roll No (Student_ID)</label>
+              <input type="text" name="student_id" class="form-control" value="{{ suggested_id }}" placeholder="e.g. {{ suggested_id }}"/>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Student Name <span class="text-danger">*</span></label>
+              <input type="text" name="student_name" class="form-control" placeholder="e.g. Ali Hassan" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control" placeholder="ali@university.edu"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Phone</label>
+              <input type="text" name="phone" class="form-control" placeholder="+92 300 0000000"/>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Department</label>
+              <input type="text" name="department" class="form-control" placeholder="e.g. Computer Science"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Semester</label>
+              <input type="text" name="semester" class="form-control" placeholder="6th"/>
+            </div>
+          </div>
+
+          <h6 class="mt-4 mb-2 text-primary fw-bold">Subject Records</h6>
+          <div id="subjects-container"></div>
+          <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="addSubjectRow()">
+            <i class="bi bi-plus-circle me-1"></i>Add Subject
+          </button>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-save me-1"></i>Save Student
+            </button>
+            <a href="/students" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Cohort Upload Card -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white fw-bold">
+        <i class="bi bi-file-earmark-spreadsheet me-2 text-success"></i>Bulk Cohort Upload (.csv / .xlsx)
+      </div>
+      <div class="card-body">
+        <p class="text-muted small">Upload multiple students at once. Columns are validated against <code>dataset/students.csv</code> and scored immediately by the ANN.</p>
+        <form action="/students/upload" method="post" enctype="multipart/form-data">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Cohort File (.csv or .xlsx)</label>
+            <input type="file" name="csv_file" accept=".csv,.xlsx" class="form-control form-control-sm" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Duplicate Roll Numbers</label>
+            <select name="duplicate_mode" class="form-select form-select-sm">
+              <option value="skip">Skip existing Roll Numbers</option>
+              <option value="update">Update existing Roll Numbers</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-success btn-sm w-100">
+            <i class="bi bi-cloud-upload me-1"></i>Upload &amp; Predict Cohort
+          </button>
+        </form>
+        <hr/>
+        <div class="small text-muted">
+          <strong>Required Headers:</strong><br/>
+          <code>Student_ID</code>, <code>Student_Name</code>, <code>Subject</code>, <code>Attendance</code>,
+          <code>Quiz_Marks</code>, <code>Quiz_Max</code>, <code>Assignment_Marks</code>, <code>Assignment_Max</code>,
+          <code>Previous_Exam_Marks</code>, <code>Previous_Exam_Max</code>, <code>Midterm_Marks</code>, <code>Midterm_Max</code>,
+          <code>Assignments_Completed</code>, <code>Final_Exam_Marks</code>, <code>Final_Exam_Max</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let subjectCount = 0;
+
+function addSubjectRow() {
+  subjectCount++;
+  const idx = subjectCount;
+  const container = document.getElementById('subjects-container');
+  const div = document.createElement('div');
+  div.className = 'card border mb-3 p-3';
+  div.id = `subj-${idx}`;
+  div.innerHTML = `
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <strong>Subject ${idx}</strong>
+      <button type="button" class="btn btn-sm btn-outline-danger" onclick="document.getElementById('subj-${idx}').remove()">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <label class="form-label small">Subject Name</label>
+        <select name="subject[]" class="form-select form-select-sm">
+          <option>Machine Learning</option>
+          <option>Artificial Neural and Deep Learning</option>
+          <option>Professional Ethics</option>
+          <option>Computer Organization and Assembly Language</option>
+          <option>Logical and Critical Thinking</option>
+          <option>Probability and Statistics</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="col-md-3"><label class="form-label small">Attendance %</label>
+        <input type="number" name="attendance[]" class="form-control form-control-sm" min="0" max="100" step="0.1" value="80" required/></div>
+      <div class="col-md-3"><label class="form-label small">Assigns Completed (0-10)</label>
+        <input type="number" name="assigns_completed[]" class="form-control form-control-sm" min="0" max="10" value="8" required/></div>
+    </div>
+    <div class="row g-2 mt-1">
+      <div class="col-md-3"><label class="form-label small">Quiz Obtained</label>
+        <input type="number" name="quiz_marks[]" class="form-control form-control-sm" min="0" value="14" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Quiz Max</label>
+        <input type="number" name="quiz_max[]" class="form-control form-control-sm" min="1" value="20" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Assignment Obtained</label>
+        <input type="number" name="assignment_marks[]" class="form-control form-control-sm" min="0" value="16" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Assignment Max</label>
+        <input type="number" name="assignment_max[]" class="form-control form-control-sm" min="1" value="20" step="0.1" required/></div>
+    </div>
+    <div class="row g-2 mt-1">
+      <div class="col-md-3"><label class="form-label small">Prev Exam Obtained</label>
+        <input type="number" name="prev_marks[]" class="form-control form-control-sm" min="0" value="70" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Prev Exam Max</label>
+        <input type="number" name="prev_max[]" class="form-control form-control-sm" min="1" value="100" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Midterm Obtained</label>
+        <input type="number" name="mid_marks[]" class="form-control form-control-sm" min="0" value="35" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Midterm Max</label>
+        <input type="number" name="mid_max[]" class="form-control form-control-sm" min="1" value="50" step="0.1" required/></div>
+    </div>
+    <div class="row g-2 mt-1">
+      <div class="col-md-3"><label class="form-label small">Final Obtained</label>
+        <input type="number" name="final_marks[]" class="form-control form-control-sm" min="0" value="0" step="0.1" required/></div>
+      <div class="col-md-3"><label class="form-label small">Final Max</label>
+        <input type="number" name="final_max[]" class="form-control form-control-sm" min="1" value="100" step="0.1" required/></div>
+    </div>
+  `;
+  container.appendChild(div);
+}
+
+addSubjectRow();
+</script>
+{% endblock %}
